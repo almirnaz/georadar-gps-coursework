@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+program/results_new/
+program/results_quick/
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+~$*
+.DS_Store
+Thumbs.db
