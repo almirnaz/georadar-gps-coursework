@@ -1,0 +1,4 @@
+Python: 3.13.17
+Platform: Windows-11-10.0.26300-SP0
+Queries: 5000; repeats: 7; seed: 210
+Timer: perf_counter_ns; input generation excluded

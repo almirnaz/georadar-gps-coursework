@@ -1,0 +1,41 @@
+CONTROL EXAMPLE
+GPS time: 2 and 5 seconds; query: 3 seconds
+right index: 1
+coordinates: (6.0, 4.0)
+nearest to 28.3 s: id=142, time=28.2 s
+
+ACCURACY
+wave baseline: RMSE=0.008185 m, max=0.014995 m
+wave random_12: RMSE=0.021329 m, max=0.131320 m
+wave random_36: RMSE=0.070842 m, max=0.363919 m
+wave gap_12: RMSE=0.573203 m, max=2.407946 m
+wave gap_36: RMSE=2.365088 m, max=7.253645 m
+line baseline: RMSE=0.000000 m, max=0.000000 m
+line random_12: RMSE=0.000000 m, max=0.000000 m
+line random_36: RMSE=0.000000 m, max=0.000000 m
+line gap_12: RMSE=0.000000 m, max=0.000000 m
+line gap_36: RMSE=0.000000 m, max=0.000000 m
+turn baseline: RMSE=0.000000 m, max=0.000000 m
+turn random_12: RMSE=0.000000 m, max=0.000000 m
+turn random_36: RMSE=0.103708 m, max=1.131371 m
+turn gap_12: RMSE=0.000000 m, max=0.000000 m
+turn gap_36: RMSE=4.936677 m, max=15.411106 m
+
+LIBRARY COMPARISON
+n=1000 own: median=2.1798 us/query
+n=1000 bisect: median=0.4125 us/query
+n=10000 own: median=2.5282 us/query
+n=10000 bisect: median=0.3840 us/query
+n=100000 own: median=3.9261 us/query
+n=100000 bisect: median=0.8363 us/query
+
+SYNTHETIC MOISTURE DEMO
+train_count = 80
+validation_count = 40
+slope = 1.671958983482778
+intercept = -3.372939836183239
+validation_rmse_pp = 0.31991739906249406
+mapped_count = 601
+flagged_count = 184
+
+Done. Results: C:\Users\wcazj\Documents\Codex\2026-11-22\referenced-chatgpt-conversation-this-is-an\work\revision21\program\results

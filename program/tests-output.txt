@@ -1,0 +1,17 @@
+test_empty_and_boundaries (test_radar.RadarTests.test_empty_and_boundaries) ... ok
+test_gap_counts_and_repeatability (test_radar.RadarTests.test_gap_counts_and_repeatability) ... ok
+test_interpolation_control (test_radar.RadarTests.test_interpolation_control) ... ok
+test_interpolation_straight_line (test_radar.RadarTests.test_interpolation_straight_line) ... ok
+test_invalid_gps (test_radar.RadarTests.test_invalid_gps) ... ok
+test_library_path_same_coordinates (test_radar.RadarTests.test_library_path_same_coordinates) ... ok
+test_line_error_near_zero (test_radar.RadarTests.test_line_error_near_zero) ... ok
+test_linear_training (test_radar.RadarTests.test_linear_training) ... ok
+test_nearest_against_full_scan (test_radar.RadarTests.test_nearest_against_full_scan) ... ok
+test_search_against_library (test_radar.RadarTests.test_search_against_library) ... ok
+test_tie_chooses_earlier (test_radar.RadarTests.test_tie_chooses_earlier) ... ok
+test_training_invalid_and_independent (test_radar.RadarTests.test_training_invalid_and_independent) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.020s
+
+OK

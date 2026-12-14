@@ -1,0 +1,2 @@
+train_count,validation_count,slope,intercept,validation_rmse_pp,mapped_count,flagged_count
+80,40,1.671958983482778,-3.372939836183239,0.31991739906249406,601,184
