@@ -1,0 +1,287 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[T2A]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,graphicx,tikz,listings}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{HTML}{142C43}
+\definecolor{teal}{HTML}{007F88}
+\definecolor{orange}{HTML}{DB762B}
+\definecolor{muted}{HTML}{536879}
+\definecolor{pale}{HTML}{EFF5F7}
+\setbeamercolor{normal text}{fg=navy,bg=white}
+\setbeamercolor{structure}{fg=teal}
+\setbeamercolor{frametitle}{fg=navy}
+\setbeamercolor{block title}{fg=white,bg=teal}
+\setbeamercolor{block body}{fg=navy,bg=pale}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\small\color{teal}$\bullet$}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setbeamertemplate{footline}{\hspace{8mm}\color{muted}\scriptsize Назыров А. Р.\hfill GPS-привязка трасс\hfill\insertframenumber/12\hspace{8mm}\vspace{3mm}}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par\vspace{2mm}}
+\setlength{\parskip}{3pt}
+\lstset{language=Python,basicstyle=\ttfamily\scriptsize,keywordstyle=\color{teal}\bfseries,commentstyle=\color{muted},backgroundcolor=\color{pale},frame=none,breaklines=true,showstringspaces=false,aboveskip=3pt,belowskip=3pt,xleftmargin=2mm,xrightmargin=2mm}
+\newcommand{\source}[1]{\par\vspace{1mm}{\tiny\color{muted}#1}}
+\newcommand{\bigvalue}[2]{{\color{teal}\Huge\bfseries #1}\par\small #2\par}
+\title{Определение координат георадарных трасс по данным GPS с использованием интерполяции и двоичного поиска}
+\author{Назыров Альмир Рафикович}
+\date{2026}
+\begin{document}
+
+% 1. 20 секунд
+\begingroup
+\setbeamercolor{background canvas}{bg=navy}
+\setbeamercolor{normal text}{fg=white}
+\begin{frame}[plain]
+\color{white}
+{\small КУРСОВАЯ РАБОТА\hfill ТЕМА 21}\par\vspace{5mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.73\textwidth}
+{\LARGE\bfseries Определение координат георадарных трасс по данным GPS}\par\vspace{3mm}
+{\large с использованием интерполяции\par и двоичного поиска}\par\vspace{6mm}
+{\normalsize Назыров Альмир Рафикович}\par
+{\small Группа ДЭ 18-25\par Алгоритмизация и программирование}
+\end{column}
+\begin{column}{.23\textwidth}
+\begin{tikzpicture}[x=0.65cm,y=0.65cm]
+\draw[white!18,step=1] (0,0) grid (4,6);
+\draw[teal!55!white,line width=2pt] plot[smooth] coordinates{(0.3,0.5)(2.4,1.3)(1,2.4)(2.9,3.8)(1.8,5.5)};
+\foreach \x/\y in {0.3/0.5,2.4/1.3,1/2.4,2.9/3.8,1.8/5.5}{\fill[orange] (\x,\y) circle(3pt);}
+\node[white,font=\scriptsize,align=center] at (2,-0.5){GPS и трассы};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\vfill{\small Москва, 2026}
+\end{frame}
+\endgroup
+
+% 2. 30 секунд
+\begin{frame}{Проблема: у трассы нет готовых координат}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.51\textwidth}
+Георадар и GPS записывают данные с разной частотой.
+\begin{itemize}\item Время трассы обычно попадает между GPS-отсчётами.\item При пропусках GPS расстояние между известными точками растёт.\end{itemize}
+\begin{block}{Что требуется}\small Восстановить положение каждой трассы и оценить ошибку.\end{block}
+\end{column}
+\begin{column}{.45\textwidth}
+\begin{tikzpicture}[x=.95cm,y=1cm]
+\node[anchor=west,font=\small\bfseries] at(0,3.1){Пример частот в модели};
+\draw[muted,->](0,2)--(5.5,2);
+\draw[muted,->](0,.5)--(5.5,.5);
+\foreach \x/\t in{0/0,2.5/1,5/2}{\fill[teal](\x,2)circle(4pt);\node[above,font=\scriptsize]at(\x,2.15){\t\ с};}
+\foreach \x in{0,.5,...,5}{\fill[orange](\x,.5)circle(2.5pt);}
+\node[anchor=west,font=\small]at(0,1.5){GPS: один отсчёт в секунду};
+\node[anchor=west,font=\small]at(0,0){Трассы: пять записей в секунду};
+\draw[orange,very thick,->](1,1.25)--(1,.7);
+\node[anchor=west,font=\scriptsize,text=orange]at(1.2,1.1){координаты?};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 3. 30 секунд
+\begin{frame}{Цель и задачи}
+\begin{block}{Цель работы}Реализовать привязку георадарных трасс по времени и проверить точность при пропусках GPS.\end{block}
+\vspace{3mm}
+\begin{enumerate}
+\item Создать модельные маршруты и сценарии пропусков.
+\item Реализовать двоичный поиск и линейную интерполяцию.
+\item Проверить код тестами и ручным расчётом.
+\item Измерить ошибки и сравнить поиск с библиотекой Python.
+\end{enumerate}
+\end{frame}
+
+% 4. 35 секунд
+\begin{frame}{Двоичный поиск находит соседние отсчёты}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.52\textwidth}
+\begin{enumerate}
+\item Проверка порядка времён и координат.
+\item Поиск первого индекса $i$, где $t_i\geq t$.
+\item Выбор соседей $i-1$ и $i$.
+\end{enumerate}
+\vspace{2mm}Область поиска уменьшается вдвое на каждом шаге.
+\[T_{\text{поиск}}=O(\log n)\]
+\end{column}
+\begin{column}{.43\textwidth}
+\begin{tikzpicture}[node distance=6mm,n/.style={draw=teal,rounded corners=2pt,align=center,text width=4.5cm,minimum height=8mm,font=\small},>=Stealth]
+\node[n](a){Время трассы $t$};
+\node[n,below=of a](b){Двоичный поиск};
+\node[n,below=of b](c){Две соседние GPS-точки};
+\node[n,below=of c,fill=pale](d){Интерполяция координат};
+\draw[->,teal](a)--(b);\draw[->,teal](b)--(c);\draw[->,teal](c)--(d);
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\source{При совпадении времени берётся GPS-точка. За пределами ряда интерполяция возвращает None.}
+\end{frame}
+
+% 5. 40 секунд
+\begin{frame}{Интерполяция: от формулы к координатам}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.49\textwidth}
+\[\alpha=\frac{t-t_0}{t_1-t_0}\]
+\[P(t)=P_0+\alpha(P_1-P_0)\]
+\small Контрольный пример: $t_0=2$ с, $t_1=5$ с, $t=3$ с.
+\[\alpha=\frac13,\qquad\boxed{P(3)=(6,4)\text{ м}}\]
+\end{column}
+\begin{column}{.46\textwidth}
+\begin{tikzpicture}[x=.38cm,y=.38cm]
+\draw[muted,->](0,0)--(12,0)node[right,font=\scriptsize]{$x$, м};
+\draw[muted,->](0,0)--(0,10)node[above,font=\scriptsize]{$y$, м};
+\draw[teal,line width=1.5pt](4,2)--(10,8);
+\fill[teal](4,2)circle(3pt)node[below right,font=\scriptsize]{$P_0=(4,2)$};
+\fill[teal](10,8)circle(3pt)node[above left,font=\scriptsize]{$P_1=(10,8)$};
+\fill[orange](6,4)circle(4pt)node[left,font=\small,text=orange]{$P(3)$};
+\draw[dashed,muted](6,0)node[below,font=\scriptsize]{6}--(6,4)--(0,4)node[left,font=\scriptsize]{4};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\source{Локальная система координат в метрах. Между отсчётами предполагается прямолинейное равномерное движение.}
+\end{frame}
+
+% 6. 40 секунд
+\begin{frame}[fragile]{Реальный код и контрольный запуск}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.58\textwidth}
+\textbf{Фрагмент функции interpolate}
+\begin{lstlisting}
+t0, t1 = times[index - 1], times[index]
+weight = (target - t0) / (t1 - t0)
+x0, y0 = points[index - 1]
+x1, y1 = points[index]
+return x0 + weight * (x1 - x0), y0 + weight * (y1 - y0)
+\end{lstlisting}
+\small Одна и та же доля времени используется для обеих координат.
+\end{column}
+\begin{column}{.38\textwidth}
+\textbf{Вывод программы}
+\begin{lstlisting}[language={}]
+right index: 1
+coordinates: (6.0, 4.0)
+
+nearest to 28.3 s:
+id=142, time=28.2 s
+\end{lstlisting}
+\small При равных расстояниях выбирается более ранняя трасса.
+\end{column}
+\end{columns}
+\source{Источник: radar\_core.py и вывод функции show\_control из radar.py. Последняя строка перенесена для удобства чтения.}
+\end{frame}
+
+% 7. 30 секунд
+\begin{frame}{Программа проверена 12 тестами}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.28\textwidth}
+\vspace{5mm}\bigvalue{12 / 12}{тестов пройдено}\vspace{4mm}
+\small Python, стандартная библиотека\par\texttt{python radar.py}
+\end{column}
+\begin{column}{.67\textwidth}
+\begin{itemize}
+\item Поиск: границы, точное совпадение, сравнение с bisect.
+\item Интерполяция: контрольный пример и неверные данные.
+\item Генерация пропусков и учебная линейная модель.
+\end{itemize}
+\begin{block}{Воспроизводимость}\small Программа сохраняет координаты, ошибки и замеры в CSV. Проверки: \texttt{python -m unittest -v}.\end{block}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 8. 35 секунд
+\begin{frame}{Что происходит на длинном пропуске GPS}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.70\textwidth}
+\includegraphics[width=\linewidth]{trajectory.png}
+\small Волнообразный маршрут: 36 отсчётов удалены подряд.
+\end{column}
+\begin{column}{.27\textwidth}
+\bigvalue{37 с}{между соседними GPS-точками}
+\vspace{3mm}\small Интерполяция соединяет известные точки отрезком и не восстанавливает изгиб.
+\end{column}
+\end{columns}
+\source{Эксперимент курсовой, gap\_36. GPS без измерительного шума, координаты сгенерированы программой.}
+\end{frame}
+
+% 9. 40 секунд
+\begin{frame}{Важны не только число, но и место пропусков}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.59\textwidth}
+\begin{tikzpicture}[x=1.1cm,y=1.25cm]
+\draw[muted,->](0,0)--(0,2.85)node[above,font=\scriptsize]{RMSE, м};
+\foreach \y in{0,1,2}{\draw[muted!25](0,\y)--(5,\y);\node[left,font=\scriptsize]at(0,\y){\y};}
+\fill[teal](.5,0)rectangle(1.3,.0082);
+\fill[teal](2,0)rectangle(2.8,.0708);
+\fill[orange](3.5,0)rectangle(4.3,2.365);
+\node[above,font=\small]at(.9,.06){0,008};
+\node[above,font=\small]at(2.4,.11){0,071};
+\node[above,font=\small,text=orange]at(3.9,2.4){2,365};
+\node[below,align=center,font=\scriptsize]at(.9,-.08){Без\ пропусков};
+\node[below,align=center,font=\scriptsize]at(2.4,-.08){36 точек\\случайно};
+\node[below,align=center,font=\scriptsize]at(3.9,-.08){36 точек\\подряд};
+\end{tikzpicture}
+\end{column}
+\begin{column}{.36\textwidth}
+\small Волна, 601 трасса, seed = 21.
+\par В двух вариантах удаления осталось по 85 GPS-точек.
+\par Максимальный интервал: \textbf{5 с} при случайном удалении и \textbf{37 с} при сплошном.
+\vspace{2mm}\textbf{Всего проверено:}\par 3 маршрута и 5 сценариев. Для случайных пропусков на волне выполнено 20 повторов.
+\end{column}
+\end{columns}
+\source{Источник: accuracy.csv. RMSE: корень из среднего квадрата расстояния между истинной и восстановленной точками.}
+\end{frame}
+
+% 10. 35 секунд
+\begin{frame}{Библиотечный поиск быстрее в наших замерах}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.60\textwidth}
+\begin{tikzpicture}[x=1.25cm,y=.8cm]
+\draw[muted,->](0,0)--(0,4.7)node[above,font=\scriptsize]{мкс / запрос};
+\foreach \y in{0,1,2,3,4}{\draw[muted!25](0,\y)--(5,\y);\node[left,font=\scriptsize]at(0,\y){\y};}
+\fill[teal](.6,0)rectangle(1.2,2.18);\fill[orange](1.25,0)rectangle(1.85,.41);
+\fill[teal](3,0)rectangle(3.6,3.93);\fill[orange](3.65,0)rectangle(4.25,.84);
+\foreach \x/\y/\v in{.9/2.18/2.18,1.55/.41/0.41,3.3/3.93/3.93,3.95/.84/0.84}{\node[above,font=\scriptsize]at(\x,\y){\v};}
+\node[below,font=\small]at(1.2,-.12){1000};\node[below,font=\small]at(3.6,-.12){100000};
+\node[below,font=\scriptsize]at(2.5,-.65){Число элементов};
+\end{tikzpicture}
+\end{column}
+\begin{column}{.35\textwidth}
+{\color{teal}\rule{3mm}{3mm}} Свой поиск\par
+{\color{orange}\rule{3mm}{3mm}} bisect\par\vspace{3mm}
+5000 запросов, прогрев, 7 повторов. Показана медиана.
+\par\textbf{Индексы совпали.}\par Оба метода используют двоичный поиск.
+\end{column}
+\end{columns}
+\source{Источник: search\_summary.csv. Python 3.13.17, Windows 11. Абсолютное время зависит от компьютера и условий запуска.}
+\end{frame}
+
+% 11. 30 секунд
+\begin{frame}{Дополнение: учебная оценка влажности}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.57\textwidth}
+Линейная модель связывает условный признак сигнала с влажностью.
+\begin{itemize}\item 80 примеров для обучения.\item 40 отдельных примеров для проверки.\item Оценки привязаны к 601 трассе.\end{itemize}
+\begin{block}{Граница применимости}\small Все данные синтетические. Для работы с реальной почвой нужна калибровка.\end{block}
+\end{column}
+\begin{column}{.36\textwidth}
+\vspace{4mm}\bigvalue{0,320}{процентного пункта}\par RMSE на проверочной выборке
+\vspace{5mm}\[\widehat w=a\,z+b\]\small $z$ : условный признак сигнала\par $\widehat w$ : оценка влажности
+\end{column}
+\end{columns}
+\source{Источник: moisture\_demo.py и moisture\_summary.csv. Эта модель демонстрирует обработку данных, а не физическую калибровку георадара.}
+\end{frame}
+
+% 12. 30 секунд
+\begin{frame}{Что сделано и что можно развить}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.58\textwidth}
+\textbf{Результаты работы}
+\begin{itemize}\item Реализована GPS-привязка трасс и поиск ближайшей записи.\item Код проверен тестами, ручным примером и сравнением с библиотекой.\item Измерена ошибка при разных пропусках GPS.\end{itemize}
+\end{column}
+\begin{column}{.36\textwidth}
+\textbf{Дальнейшая работа}\par Реальные GPS-данные.\par Шум измерений.\par Проверка поведения на сложных маршрутах.
+\end{column}
+\end{columns}
+\vspace{4mm}\begin{block}{Главный вывод}Длинные пропуски на изгибах маршрута заметно снижают точность линейной интерполяции.\end{block}
+\end{frame}
+\end{document}
